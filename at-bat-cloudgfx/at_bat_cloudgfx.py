@@ -64,6 +64,10 @@ def leer_lineup():
 def boton_prendido():
     """True si el boton At Bat esta en ON (rojo)."""
     x, y = BOTON_AT_BAT
+    mx, my = pyautogui.position()
+    if abs(mx - x) < 60 and abs(my - y) < 30:
+        pyautogui.moveTo(x, y - 80)
+        time.sleep(0.15)
     img = ImageGrab.grab(bbox=(x - 25, y - 6, x + 25, y + 6)).convert("RGB")
     rojos = 0
     for r, g, b in img.getdata():
@@ -196,8 +200,7 @@ class App:
         except Exception:
             dur = DURACION_AL_AIRE
         time.sleep(max(0.5, dur))
-        if boton_prendido():
-            clic_lento(*BOTON_AT_BAT)          # lo saca
+        clic_lento(*BOTON_AT_BAT)              # lo saca (siempre)
         time.sleep(0.1)
         self.msg("Al bate: %s (fila %d) OK" % (num, fila), "#7CFC9A")
         self.volver_al_cuadro()
