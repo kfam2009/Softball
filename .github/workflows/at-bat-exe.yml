@@ -1,0 +1,42 @@
+name: AtBat CloudGFX exe
+
+on:
+  push:
+    branches: [at-bat-exe]
+    paths: ["at-bat-cloudgfx/**", ".github/workflows/at-bat-exe.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: at-bat-cloudgfx
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar dependencias
+        run: pip install pyinstaller pyautogui pillow winocr
+      - name: Compilar exe
+        run: pyinstaller --onefile --noconsole --name "AtBat-CloudGFX" --collect-all winocr --collect-all winrt --collect-submodules pyautogui at_bat_cloudgfx.py
+      - name: Probar OCR dentro del exe
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "dist\AtBat-CloudGFX.exe" -ArgumentList "--autoprueba" -Wait -PassThru
+          $t = Get-Content "dist\autoprueba.txt" -ErrorAction SilentlyContinue
+          Write-Host "OCR leyo: $t"
+          if ($t -notmatch "22") { throw "El OCR no funciona dentro del exe" }
+          Remove-Item "dist\autoprueba.txt"
+      - name: Publicar descarga
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: at-bat-v${{ github.run_number }}
+          name: AtBat CloudGFX v${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          files: at-bat-cloudgfx/dist/AtBat-CloudGFX.exe
+          body: "Descargá AtBat-CloudGFX.exe y abrilo con doble clic."
